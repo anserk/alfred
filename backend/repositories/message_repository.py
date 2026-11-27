@@ -2,7 +2,7 @@ import uuid
 
 import asyncpg
 
-from models.message import Message
+from models.message import Message, Role
 
 LIST_ALL = """
     SELECT id, topic_id, role, content, created_at
@@ -29,9 +29,9 @@ class MessageRepository:
         rows = await self._conn.fetch(LIST_ALL, 1000)
         return [Message.model_validate(dict(row)) for row in rows]
 
-    async def add(self, topic_id: str, role: str, content: str) -> None:
+    async def add(self, topic_id: uuid.UUID, role: Role, content: str) -> None:
         """
         Save a new message into a conversation.
         """
-        await self._conn.execute(INSERT_NEW, uuid.UUID(topic_id), role, content)
+        await self._conn.execute(INSERT_NEW, topic_id, role, content)
         return

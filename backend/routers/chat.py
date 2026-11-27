@@ -1,5 +1,6 @@
 import asyncio
 import json
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -8,13 +9,13 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
 
 from dependencies import get_chat_service, get_title_queue
-from services.chat import ChatService
+from services.chat import DEFAULT_TOPIC_UUID, ChatService
 
 router = APIRouter()
 
 
 class ChatRequest(BaseModel):
-    topic_id: str | None = "f7d2e57d-e3cd-4a7c-ae71-b66a56b8ef5f"
+    topic_id: uuid.UUID
     message: str
     model: str | None = None
     temperature: float | None = None
@@ -25,7 +26,7 @@ async def chat_stream(
     req: ChatRequest, chat_service: Annotated[ChatService, Depends(get_chat_service)]
 ):
     chat_stream_generator = await chat_service.chat_stream(
-        topic_id=req.topic_id or "",
+        topic_id=req.topic_id or DEFAULT_TOPIC_UUID,
         message=req.message,
         model=req.model,
         temperature=req.temperature,
