@@ -1,8 +1,9 @@
 from asyncio import Queue
-from services.models import LLMMessage
-from services.llm import LLMService
+
 from models.message import Message
 from repositories.message_repository import MessageRepository
+from services.llm import LLMService
+from services.models import LLMMessage
 
 
 def build_messages(

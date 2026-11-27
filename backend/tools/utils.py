@@ -1,13 +1,12 @@
-from __future__ import absolute_import
-from __future__ import division, print_function, unicode_literals
 
-from httpx import URL
-import httpx
 import logging
-from sumy.parsers.plaintext import PlaintextParser
-from sumy.nlp.tokenizers import Tokenizer
-from sumy.summarizers.lsa import LsaSummarizer as Summarizer
+
+import httpx
+from httpx import URL
 from sumy.nlp.stemmers import Stemmer
+from sumy.nlp.tokenizers import Tokenizer
+from sumy.parsers.plaintext import PlaintextParser
+from sumy.summarizers.lsa import LsaSummarizer as Summarizer
 from sumy.utils import get_stop_words
 
 logger = logging.getLogger(__name__)

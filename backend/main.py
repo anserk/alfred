@@ -1,9 +1,11 @@
 import logging
-from fastapi import FastAPI
-import asyncpg
-from contextlib import asynccontextmanager
 import os
-from routers import topics, chat
+from contextlib import asynccontextmanager
+
+import asyncpg
+from fastapi import FastAPI
+
+from routers import chat, topics
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 

@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 Role = Literal["system", "user", "assistant", "tool"]
 
+
 class Message(BaseModel):
     id: UUID
     topic_id: UUID

@@ -1,10 +1,12 @@
-from asyncio import Queue
-from services.models import LLMMessage
 import json
 import logging
+from asyncio import Queue
+
 import httpx
-from tools.registry import TOOLS
+
+from services.models import LLMMessage
 from tools.executor import execute_tool
+from tools.registry import TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -101,15 +103,17 @@ class LLMService:
         payload["stream"] = True
         payload.pop("tools")
 
-        async with httpx.AsyncClient(timeout=30) as client:
-            async with client.stream("POST", self.base_url, json=payload) as response:
-                async for line in response.aiter_lines():
-                    if not line or not line.startswith("data: "):
-                        continue
-                    data_str = line[6:]
-                    if data_str == "[DONE]":
-                        break
-                    data = json.loads(data_str)
-                    delta = data["choices"][0]["delta"].get("content")
-                    if delta:
-                        yield delta
+        async with (
+            httpx.AsyncClient(timeout=30) as client,
+            client.stream("POST", self.base_url, json=payload) as response,
+        ):
+            async for line in response.aiter_lines():
+                if not line or not line.startswith("data: "):
+                    continue
+                data_str = line[6:]
+                if data_str == "[DONE]":
+                    break
+                data = json.loads(data_str)
+                delta = data["choices"][0]["delta"].get("content")
+                if delta:
+                    yield delta

@@ -1,7 +1,7 @@
-import httpx
 import pytest
 import respx
 from httpx import Response
+
 from tools.utils import summarize_url
 
 
