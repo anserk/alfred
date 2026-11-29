@@ -1,6 +1,5 @@
 import json
 import logging
-from asyncio import Queue
 
 import httpx
 
@@ -20,7 +19,6 @@ class LLMService:
         model: str | None = None,
         temperature: float | None = None,
         messages: list[LLMMessage] | None = None,
-        title_queue: Queue[str] | None = None,
     ):
         logger.info("Sending request to %s", self.base_url)
 
@@ -55,9 +53,6 @@ class LLMService:
 
             logger.info(r)
             message = response["choices"][0]["message"]
-
-        if message and message["content"] and title_queue:
-            await title_queue.put(message["content"])
 
         payload = {
             "model": model,

@@ -1,12 +1,10 @@
-import uuid
-from asyncio import Queue
+from collections.abc import AsyncIterator
 
 from models.message import Message
 from repositories.message_repository import MessageRepository
 from services.llm import LLMService
 from services.models import LLMMessage
-
-DEFAULT_TOPIC_UUID = uuid.UUID(hex="3f8c2a71-9d4e-4b6a-a1c5-7e20f9d84b13")
+from services.topic import TopicService
 
 
 def build_messages(
@@ -22,39 +20,64 @@ class ChatService:
         self,
         message_repository: MessageRepository,
         llm_service: LLMService,
-        title_queue: Queue[str],
+        topic_service: TopicService,
     ):
         self.message_repository = message_repository
         self.llm_service = llm_service
-        self.title_queue = title_queue
+        self.topic_service = topic_service
 
-    async def chat_stream(
+    async def respond(
         self,
-        topic_id: uuid.UUID,
         message: str,
         model: str | None,
         temperature: float | None,
-    ):
-        await self.message_repository.add(
-            topic_id or DEFAULT_TOPIC_UUID, "user", message
-        )
-        history = await self.message_repository.list_all()
+    ) -> AsyncIterator[str]:
+
+        # Fetch recent messages, this messages will be used later on to
+        # decide the 'message' topic.
+        #
+        # How many messages should we fetch? Does this number depends
+        # on the length of the messages?
+        #
+        # For now I will keep things easy and fetch the last x messages.
+        recent_messages = await self.message_repository.list_recent()
+
+        # Get or create the topic.
+        # Right now it return the default topic, but this is the step that would
+        # - return an existing topic uuid
+        # - create a new topic for the new 'conversation'
+        # What should this return,
+        # - Topic UUID
+        # - Topic summary
+        # - anything else? creation date, message_count, maybe tags?
+        # What should this need in?
+        # last message topic info?
+        # time since last message?
+        # time of day day
+        # as some point we should check against tasks (like reminder and so that the assistant can create)
+        topic_id = self.topic_service.choose_topic()
+
+        await self.message_repository.add(topic_id, "user", message)
+
+        # Now that we know the topic we can fetch the latest x messages related to that topic
+        # again how many messages ...
+        history = await self.message_repository.list_recent()
 
         messages = build_messages(history)
 
         async def generate_and_save():
             full_response = []
+            # Wonder if the llm service should know the topic? can it help with tool selection?
             async for chunk in self.llm_service.stream_llm(
                 model=model,
                 temperature=temperature,
                 messages=messages,
-                title_queue=self.title_queue,
             ):
                 full_response.append(chunk)
                 yield chunk
             # Save after stream completes
             await self.message_repository.add(
-                topic_id or DEFAULT_TOPIC_UUID, "assistant", "".join(full_response)
+                topic_id, "assistant", "".join(full_response)
             )
 
         return generate_and_save()

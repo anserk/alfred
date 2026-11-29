@@ -1,4 +1,3 @@
-import asyncio
 import os
 from collections.abc import AsyncIterator
 from typing import Annotated
@@ -11,8 +10,7 @@ from repositories.message_repository import MessageRepository
 from repositories.topic_repository import TopicRepository
 from services.chat import ChatService
 from services.llm import LLMService
-
-title_queue: asyncio.Queue[str] = asyncio.Queue()
+from services.topic import TopicService
 
 
 def get_uow(request: Request) -> UnitOfWork:
@@ -40,17 +38,17 @@ def get_llm_service():
     return LLMService(base_url=os.environ["BASE_URL"])
 
 
-def get_title_queue() -> asyncio.Queue[str]:
-    return title_queue
+def get_topic_service() -> TopicService:
+    return TopicService()
 
 
 def get_chat_service(
     message_repository: Annotated[MessageRepository, Depends(get_message_repo)],
     llm_service: Annotated[LLMService, Depends(get_llm_service)],
-    title_queue: Annotated[asyncio.Queue[str], Depends(get_title_queue)],
+    topic_service: Annotated[TopicService, Depends(get_topic_service)],
 ) -> ChatService:
     return ChatService(
         message_repository=message_repository,
         llm_service=llm_service,
-        title_queue=title_queue,
+        topic_service=topic_service,
     )

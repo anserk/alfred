@@ -44,6 +44,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
+    "testcontainers[postgres]>=4.15.0",
     "ty>=0.0.109",
 ]
 
