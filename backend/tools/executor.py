@@ -1,6 +1,7 @@
-from tools.utils import summarize_url
 import logging
+
 from tools.hn import fetch_hn_digest
+from tools.utils import summarize_url
 
 logger = logging.getLogger(__name__)
 

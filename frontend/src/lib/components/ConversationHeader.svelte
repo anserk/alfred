@@ -2,25 +2,12 @@
   import clsx from "clsx";
   import { Menu } from "@lucide/svelte";
   import { appState } from "../../routes/state.svelte";
-  import { onMount } from "svelte";
 
   let {
     cls,
   }: {
     cls?: string;
   } = $props();
-  let title = $state("");
-
-  onMount(() => {
-    const source = new EventSource("/api/chat/getTitle");
-
-    source.addEventListener("title.updated", (event) => {
-      const data = JSON.parse(event.data);
-      title = data.title;
-    });
-
-    return () => source.close();
-  });
 </script>
 
 <div class={clsx("flex flex-row p-2 items-center bg-surface ", cls && cls)}>
@@ -31,5 +18,5 @@
   >
     <Menu />
   </button>
-  <h1 class="p-4">{title}</h1>
+  <h1 class="p-4">ALFRED</h1>
 </div>

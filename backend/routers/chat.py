@@ -1,17 +1,17 @@
-import json
-from services.chat import ChatService
-from dependencies import get_chat_service, get_title_queue
-from fastapi import Depends, APIRouter
-from pydantic import BaseModel
-from fastapi.sse import EventSourceResponse, ServerSentEvent
-import asyncio
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from dependencies import get_chat_service, get_topic_service
+from services.chat import ChatService
+from services.topic import TopicService
 
 router = APIRouter()
 
 
 class ChatRequest(BaseModel):
-    topic_id: str | None = "f7d2e57d-e3cd-4a7c-ae71-b66a56b8ef5f"
     message: str
     model: str | None = None
     temperature: float | None = None
@@ -19,10 +19,11 @@ class ChatRequest(BaseModel):
 
 @router.post("/chat/stream")
 async def chat_stream(
-    req: ChatRequest, chat_service: ChatService = Depends(get_chat_service)
+    req: ChatRequest,
+    chat_service: Annotated[ChatService, Depends(get_chat_service)],
+    topic_service: Annotated[TopicService, Depends(get_topic_service)],
 ):
-    chat_stream_generator = await chat_service.chat_stream(
-        topic_id=req.topic_id or "",
+    chat_stream_generator = await chat_service.respond(
         message=req.message,
         model=req.model,
         temperature=req.temperature,
@@ -32,20 +33,3 @@ async def chat_stream(
         content=chat_stream_generator,
         media_type="text/plain",
     )
-
-
-@router.get("/chat/getTitle", response_class=EventSourceResponse)
-async def get_title(
-    title_queue: asyncio.Queue[str] = Depends(get_title_queue),
-):
-    yield ServerSentEvent(
-        event="title.updated",
-        data=json.dumps({"title": "Welcome to Alfred"}),
-    )
-
-    while True:
-        title = await title_queue.get()
-        yield ServerSentEvent(
-            event="title.updated",
-            data=json.dumps({"title": title}),
-        )

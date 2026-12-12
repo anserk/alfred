@@ -1,12 +1,16 @@
-from pydantic import BaseModel
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
+
+from pydantic import BaseModel
+
+Role = Literal["system", "user", "assistant", "tool"]
 
 
 class Message(BaseModel):
     id: UUID
     topic_id: UUID
-    role: str
+    role: Role
     content: str
     created_at: datetime
 

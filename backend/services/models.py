@@ -1,9 +1,12 @@
-from typing import Optional, List, Any
+from typing import Any
+
 from pydantic import BaseModel
+
+from models.message import Role
 
 
 class LLMMessage(BaseModel):
-    role: str
-    content: Optional[str] = None
-    tool_calls: Optional[List[Any]] = None
-    tool_call_id: Optional[str] = None
+    role: Role
+    content: str | None = None
+    tool_calls: list[Any] | None = None
+    tool_call_id: str | None = None
