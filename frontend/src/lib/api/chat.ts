@@ -38,24 +38,3 @@ export async function getTopicsAsync(): Promise<TopicDtoList> {
 
   return parsed.data;
 }
-
-// export const getCurrentTitleSchema = z.object({
-//   title: z.string(),
-// });
-// export const getCurrentTitle = async (fetchFn: typeof fetch) => {
-//   const res = await fetchFn(" http://backend:8000/chat/getTitle", {
-//     method: "GET",
-//     headers: {
-//       "Content-Type": "application/json",
-//     },
-//   });
-
-//   if (!res.ok || !res.body) throw new Error("Cannot talk to BE.");
-//   const parsed = await getCurrentTitleSchema.safeParseAsync(await res.json());
-
-//   if (!parsed.success) {
-//     throw new Error("Unable to parse response.");
-//   }
-
-//   return parsed.data;
-// };
