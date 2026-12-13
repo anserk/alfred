@@ -1,0 +1,3 @@
+- Name: Alex
+- Work: Builder
+- Typical schedule: wake 7:00, work 9:00–17:00, gym evenings

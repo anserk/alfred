@@ -1,5 +1,6 @@
 import os
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Annotated
 
 import asyncpg
@@ -9,7 +10,9 @@ from db.unit_of_work import UnitOfWork
 from repositories.message_repository import MessageRepository
 from repositories.topic_repository import TopicRepository
 from services.chat import ChatService
+from services.clock import Clock
 from services.llm import LLMService
+from services.prompt import load_system_prompt
 from services.topic import TopicService
 
 
@@ -42,13 +45,21 @@ def get_topic_service() -> TopicService:
     return TopicService()
 
 
+def get_clock() -> Clock:
+    return Clock()
+
+
 def get_chat_service(
     message_repository: Annotated[MessageRepository, Depends(get_message_repo)],
     llm_service: Annotated[LLMService, Depends(get_llm_service)],
     topic_service: Annotated[TopicService, Depends(get_topic_service)],
+    clock: Annotated[Clock, Depends(get_clock)],
 ) -> ChatService:
     return ChatService(
         message_repository=message_repository,
         llm_service=llm_service,
         topic_service=topic_service,
+        # TODO: add to app state lifespan.
+        system_prompt=load_system_prompt(Path("prompts")),
+        clock=clock,
     )

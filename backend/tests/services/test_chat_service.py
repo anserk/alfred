@@ -63,7 +63,7 @@ async def test_respond_should_call_llm_with_topic_history_oldest_message_first()
     expected_messages: list[Message] = [
         make_message(
             topic_id=expected_topic_id,
-            role="system",
+            role="assistant",
             content="m1",
             minutes_ago=2,
         ),
@@ -92,7 +92,8 @@ async def test_respond_should_call_llm_with_topic_history_oldest_message_first()
     # Assert.
     # Only messages for expected_topic, and sorted.
     assert [(m.role, m.content) for m in setup.llm.received_messages] == [
-        ("system", "m1"),
+        ("system", "NOW=Saturday 12 December 2026|ME=tester"),
+        ("assistant", "m1"),
         ("user", "m2"),
         ("user", "hello"),
     ]
