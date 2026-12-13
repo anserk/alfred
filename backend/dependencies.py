@@ -1,7 +1,7 @@
 import os
 from collections.abc import AsyncIterator
-from pathlib import Path
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 import asyncpg
 from fastapi import Depends, Request
@@ -12,7 +12,7 @@ from repositories.topic_repository import TopicRepository
 from services.chat import ChatService
 from services.clock import Clock
 from services.llm import LLMService
-from services.prompt import load_system_prompt
+from services.prompt import SystemPrompt
 from services.topic import TopicService
 
 
@@ -49,17 +49,29 @@ def get_clock() -> Clock:
     return Clock()
 
 
+def get_system_prompt(request: Request) -> SystemPrompt:
+    return request.app.state.system_prompt
+
+
+def get_timezone(equest: Request) -> ZoneInfo:
+    return request.app.state.system_prompt
+    TIME_ZONE = os.environ.get("TIMEZONE", "America/New_York")
+    return ZoneInfo(TIME_ZONE)
+
+
 def get_chat_service(
     message_repository: Annotated[MessageRepository, Depends(get_message_repo)],
     llm_service: Annotated[LLMService, Depends(get_llm_service)],
     topic_service: Annotated[TopicService, Depends(get_topic_service)],
     clock: Annotated[Clock, Depends(get_clock)],
+    system_prompt: Annotated[SystemPrompt, Depends(get_system_prompt)],
+    tz: Annotated[ZoneInfo, Depends(get_timezone)],
 ) -> ChatService:
     return ChatService(
         message_repository=message_repository,
         llm_service=llm_service,
         topic_service=topic_service,
-        # TODO: add to app state lifespan.
-        system_prompt=load_system_prompt(Path("prompts")),
+        system_prompt=system_prompt,
         clock=clock,
+        tz=tz,
     )

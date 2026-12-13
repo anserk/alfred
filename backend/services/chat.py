@@ -13,9 +13,6 @@ from services.topic import ChooseTopicRequest, TopicService
 
 logger = logging.getLogger(__name__)
 
-TIME_ZONE = "America/New_York"
-tz = ZoneInfo(TIME_ZONE)
-
 # I am still currently experiment on how many recent messages I should get,
 # so keep it as const here.
 RECENT_MESSAGES_LIMIT = 15
@@ -48,12 +45,14 @@ class ChatService:
         topic_service: TopicService,
         system_prompt: SystemPrompt,
         clock: Clock,
+        tz: ZoneInfo,
     ):
         self.message_repository = message_repository
         self.llm_service = llm_service
         self.topic_service = topic_service
         self.system_prompt = system_prompt
         self.clock = clock
+        self.tz = tz
 
     async def respond(
         self,
@@ -61,7 +60,7 @@ class ChatService:
         model: str | None,
         temperature: float | None,
     ) -> AsyncIterator[str]:
-        now = _format_now(now=self.clock.now(), tz=tz)
+        now = _format_now(now=self.clock.now(), tz=self.tz)
 
         # Fetch recent messages, this messages will be used later on to
         # decide the 'message' topic.
