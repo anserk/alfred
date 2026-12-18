@@ -53,10 +53,8 @@ def get_system_prompt(request: Request) -> SystemPrompt:
     return request.app.state.system_prompt
 
 
-def get_timezone(equest: Request) -> ZoneInfo:
-    return request.app.state.system_prompt
-    TIME_ZONE = os.environ.get("TIMEZONE", "America/New_York")
-    return ZoneInfo(TIME_ZONE)
+def get_timezone(request: Request) -> ZoneInfo:
+    return request.app.state.tz
 
 
 def get_chat_service(
