@@ -3,7 +3,7 @@ import uuid
 from collections.abc import AsyncIterator
 
 from models.message import Message, Role
-from tests.services.fakes import ChatSetup
+from tests.services.fakes import EXPECTED_SYSTEM_CONTENT, FIXED_NOW, ChatSetup
 
 
 def make_message(
@@ -63,7 +63,7 @@ async def test_respond_should_call_llm_with_topic_history_oldest_message_first()
     expected_messages: list[Message] = [
         make_message(
             topic_id=expected_topic_id,
-            role="system",
+            role="assistant",
             content="m1",
             minutes_ago=2,
         ),
@@ -92,7 +92,8 @@ async def test_respond_should_call_llm_with_topic_history_oldest_message_first()
     # Assert.
     # Only messages for expected_topic, and sorted.
     assert [(m.role, m.content) for m in setup.llm.received_messages] == [
-        ("system", "m1"),
+        ("system", EXPECTED_SYSTEM_CONTENT),
+        ("assistant", "m1"),
         ("user", "m2"),
         ("user", "hello"),
     ]
@@ -167,3 +168,18 @@ async def test_respond_should_call_choose_topic_correct_request() -> None:
         ("user", "m2"),
         ("system", "m1"),
     ]
+
+
+async def test_respond_should_send_system_prompt_with_clock_time_first() -> None:
+    # Arrange.
+    setup = ChatSetup.create(now=FIXED_NOW)
+
+    # Act.
+    stream = await setup.service.respond(message="hello", model=None, temperature=None)
+    _ = await consume_response(iterator=stream)
+
+    # Assert.
+    # Clock, timezone and prompt are wired through the service.
+    first = setup.llm.received_messages[0]
+    assert first.role == "system"
+    assert first.content == EXPECTED_SYSTEM_CONTENT

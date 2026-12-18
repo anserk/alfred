@@ -1,10 +1,17 @@
+import logging
 from collections.abc import AsyncIterator
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from models.message import Message
 from repositories.message_repository import MessageRepository
+from services.clock import Clock
 from services.llm import LLMService
 from services.models import LLMMessage
+from services.prompt import SystemPrompt
 from services.topic import ChooseTopicRequest, TopicService
+
+logger = logging.getLogger(__name__)
 
 # I am still currently experiment on how many recent messages I should get,
 # so keep it as const here.
@@ -12,9 +19,22 @@ RECENT_MESSAGES_LIMIT = 15
 HISTORY_MESSAGES_LIMIT = 15
 
 
-def _build_messages(history: list[Message]) -> list[LLMMessage]:
+def _build_messages(
+    history: list[Message], system_prompt: SystemPrompt, now: str
+) -> list[LLMMessage]:
 
-    return [LLMMessage(role=m.role, content=m.content) for m in history]
+    # Inject substitution into prompt.
+    prompt = system_prompt.template.substitute(now=now, about_me=system_prompt.about_me)
+    system_message = LLMMessage(role="system", content=prompt)
+
+    return [
+        system_message,
+        *(LLMMessage(role=m.role, content=m.content) for m in history),
+    ]
+
+
+def _format_now(now: datetime, tz: ZoneInfo) -> str:
+    return now.astimezone(tz).strftime("%A %d %B %Y, %H:%M")
 
 
 class ChatService:
@@ -23,10 +43,16 @@ class ChatService:
         message_repository: MessageRepository,
         llm_service: LLMService,
         topic_service: TopicService,
+        system_prompt: SystemPrompt,
+        clock: Clock,
+        tz: ZoneInfo,
     ):
         self.message_repository = message_repository
         self.llm_service = llm_service
         self.topic_service = topic_service
+        self.system_prompt = system_prompt
+        self.clock = clock
+        self.tz = tz
 
     async def respond(
         self,
@@ -34,6 +60,7 @@ class ChatService:
         model: str | None,
         temperature: float | None,
     ) -> AsyncIterator[str]:
+        now = _format_now(now=self.clock.now(), tz=self.tz)
 
         # Fetch recent messages, this messages will be used later on to
         # decide the 'message' topic.
@@ -61,7 +88,9 @@ class ChatService:
             )
         )[::-1]
 
-        messages = _build_messages(history)
+        messages = _build_messages(
+            history=history, system_prompt=self.system_prompt, now=now
+        )
 
         async def generate_and_save():
             full_response = []

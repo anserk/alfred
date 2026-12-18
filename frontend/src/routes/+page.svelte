@@ -48,9 +48,7 @@
   }
 </script>
 
-<div
-  class="h-screen grid grid-rows-[1fr_10fr_1fr] bg-background text-foreground"
->
+<div class="h-screen flex flex-col bg-background text-foreground">
   <ConversationHeader />
   <ConversationMessageList {chatHistory} {isThinking} />
   <ConversationInput {sendMessage} />
