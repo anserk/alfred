@@ -3,6 +3,11 @@ import { playwright } from "@vitest/browser-playwright";
 import tailwindcss from "@tailwindcss/vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 
+const extraHosts = (process.env.FRONTEND_ALLOWED_HOSTS ?? "")
+  .split(",")
+  .map((h) => h.trim())
+  .filter(Boolean);
+
 export default defineConfig({
   plugins: [tailwindcss(), sveltekit()],
   test: {
@@ -37,6 +42,6 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     strictPort: true,
-    allowedHosts: ["localhost", "alfred-frontend", "frontend"],
+    allowedHosts: ["localhost", "alfred-frontend", "frontend", ...extraHosts],
   },
 });
